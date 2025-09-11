@@ -103,21 +103,27 @@ export async function findNewChats(chat_substr: string): Promise<any[]> {
     // Get all names from Notion
     const notionNames = await getAllPages();
 
+    console.log("A")
+
     // Get Telegram chats (using mock data for now)
     // const telegramChats = getMockTelegramChats();
     const telegramChats = await filterChatsByPattern(chat_substr);
+    console.log("B")
 
     const newChats: any[] = [];
     const existingChats: any[] = [];
 
     // Check each Telegram chat against Notion names
     telegramChats.forEach(chat => {
+      console.log("C")
       const chatName = chat.title.toLowerCase().trim();
 
       // Check if this chat name exists in Notion (case-insensitive)
       const existsInNotion = notionNames.some(notionName =>
         notionName.toLowerCase().trim() === chatName
       );
+
+      console.log("D")
 
       if (existsInNotion) {
         existingChats.push(chat);

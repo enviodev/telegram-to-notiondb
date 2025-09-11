@@ -70,9 +70,12 @@ let client: TelegramClient | null = null;
 
 export async function loginToTelegram(): Promise<void> {
   try {
+    console.log("B.2.1")
     const { apiId, apiHash } = getApiCredentials();
+    console.log("B.2.2")
     const sessionString = getSessionString();
 
+    console.log("B.2.3")
     console.log(sessionString ? 'Found existing session, attempting to restore...' : 'No existing session found, starting fresh login...');
 
     // Create a new client instance
@@ -131,8 +134,9 @@ export async function disconnect(): Promise<void> {
 }
 
 export async function filterChatsByPattern(pattern: string): Promise<any[]> {
-
+  console.log("B.1")
   await loginToTelegram();
+  console.log("B.2")
 
   if (!client) {
     throw new Error('Not connected to Telegram. Please login first.');
