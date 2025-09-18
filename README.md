@@ -2,13 +2,6 @@
 
 A CLI tool that automatically syncs Telegram chats to a Notion database. It finds all Telegram chats containing a specific substring (case-insensitive) and adds any new ones that aren't already in your Notion database.
 
-## ⚠️ WARNING
-
-**Use this tool at your own risk!** The author's Telegram account was frozen after using this tool. Telegram may flag automated access to their API as suspicious activity. Consider:
-- Using this tool sparingly
-- Adding delays between runs
-- Monitoring your account for any warnings
-
 ## What it does
 
 1. **Scans Telegram**: Searches through all your Telegram chats for those containing a specific substring (provided as a command line argument)
@@ -18,11 +11,13 @@ A CLI tool that automatically syncs Telegram chats to a Notion database. It find
 ## Setup
 
 1. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 2. **Get Telegram API credentials:**
+
    - Go to [https://my.telegram.org/](https://my.telegram.org/)
    - Log in with your phone number
    - Go to "API development tools"
@@ -30,14 +25,16 @@ A CLI tool that automatically syncs Telegram chats to a Notion database. It find
    - Copy the `api_id` and `api_hash`
 
 3. **Get Notion credentials:**
+
    - **Integration Token**: Go to [https://www.notion.so/my-integrations](https://www.notion.so/my-integrations)
+
      - Click "New integration"
      - Give it a name (e.g., "Telegram Sync Tool")
      - Select the workspace where your database is located
      - Click "Submit"
      - Copy the "Internal Integration Token" (this is your `NOTION_TOKEN`)
-   
-   - **Database ID**: 
+
+   - **Database ID**:
      - Open your Notion database in the browser
      - Look at the URL: `https://www.notion.so/workspace-name/DATABASE_ID?v=...`
      - Copy the `DATABASE_ID` part (it's a long string of letters/numbers)
@@ -60,17 +57,20 @@ A CLI tool that automatically syncs Telegram chats to a Notion database. It find
 ## Usage
 
 Run the sync command with a substring to search for:
+
 ```bash
 npm run dev -- update-notion "your-search-term"
 ```
 
 Examples:
+
 ```bash
 npm run dev -- update-notion "work"
 npm run dev -- update-notion "friday"
 ```
 
 This will:
+
 - Authenticate with Telegram (if needed)
 - Find all chats containing the specified substring in the name (case-insensitive)
 - Check which ones are already in your Notion database

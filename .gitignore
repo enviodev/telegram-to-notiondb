@@ -1,101 +1,57 @@
-# Environment variables (contains API keys and session strings)
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / secrets
 .env
-.env.local
 .env.*.local
+*.local
 
-# Build output
-dist/
-build/
-
-# Dependencies
+# Node / package managers
 node_modules/
+.pnpm-store/
 
 # Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-lerna-debug.log*
-.pnpm-debug.log*
+pnpm-debug.log*
+*.log
 
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
+# Build outputs
+/dist/
+/dist-electron/
+/dist-app/
+/build/
+/out/
+/.vite/
+/.cache/
 
-# Coverage directory used by tools like istanbul
+# Generated bundles (legacy)
+/app-logic-dist/
+/cli-dist/
+
+# Coverage / test
 coverage/
 *.lcov
 
-# nyc test coverage
-.nyc_output
-
-# Dependency directories
-jspm_packages/
-
-# Optional npm cache directory
-.npm
-
-# Optional eslint cache
-.eslintcache
-
-# Optional stylelint cache
-.stylelintcache
-
-# Microbundle cache
-.rpt2_cache/
-.rts2_cache_cjs/
-.rts2_cache_es/
-.rts2_cache_umd/
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# dotenv environment variable files
-.env.development.local
-.env.test.local
-.env.production.local
-
-# parcel-bundler cache (https://parceljs.org/)
-.cache
-.parcel-cache
-
-# Next.js build output
-.next
-
-# Nuxt.js build / generate output
-.nuxt
-
-# Storybook build outputs
-.out
-.storybook-out
-
-# Temporary folders
-tmp/
-temp/
-
-# Editor directories and files
-.vscode/
+# Editor / tooling
 .idea/
-*.swp
-*.swo
-*~
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 
-# OS generated files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
+# Electron builder artifacts
+*.dmg
+*.AppImage
+*.exe
+*.msi
+*.deb
+*.snap
+*.blockmap
+/latest*.yml
+/Makefile
+/packager/*
 
-# Telegram session files (if any)
-*.session
-*.session-journal
+# Misc
+*.tsbuildinfo
