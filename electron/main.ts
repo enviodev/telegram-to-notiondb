@@ -1,13 +1,10 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
-import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { loadNotion, saveNotion, loadTelegram, saveTelegram } from './secure-store'
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
 // keytar imported in secure-store.ts
-
-const require = createRequire(import.meta.url)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // The built directory structure
@@ -122,62 +119,23 @@ ipcMain.handle('sync:start', async (event, chatSubstr: string) => {
   const notion = await loadNotion(); if (!notion) throw new Error('Notion credentials not set')
   const telegram = await loadTelegram()
 
-  const dev = !!VITE_DEV_SERVER_URL
-  let runner: string
+  // Use pure CommonJS sync script to avoid all ESM issues
+  const syncScript = path.join(process.env.APP_ROOT!, 'scripts', 'sync-chats.cjs')
 
-  if (dev) {
-    const notionTs = path.join(process.env.APP_ROOT!, 'src', 'app-logic', 'notion-client.ts')
-    const credsTs = path.join(process.env.APP_ROOT!, 'src', 'app-logic', 'credentials.ts')
-    const telegramTs = path.join(process.env.APP_ROOT!, 'src', 'app-logic', 'telegram-client.ts')
-    runner = `
-      (async () => {
-        process.env.DEV_MODE = process.env.DEV_MODE ?? 'true';
-        const { provideNotionCredentials, provideTelegramCredentials } = await import(${JSON.stringify('file://' + credsTs)});
-        // ensure telegram module side-effect loads only when needed (dynamic import in logic still used)
-        await import(${JSON.stringify('file://' + telegramTs)});
-        const { addNewChatsToNotion } = await import(${JSON.stringify('file://' + notionTs)});
-        provideNotionCredentials({ token: process.env.NOTION_TOKEN!, databaseId: process.env.NOTION_DATABASE_ID! });
-        provideTelegramCredentials({ apiId: process.env.TELEGRAM_API_ID || '', apiHash: process.env.TELEGRAM_API_HASH || '', sessionString: process.env.TELEGRAM_SESSION_STRING || '' });
-        await addNewChatsToNotion(${JSON.stringify(chatSubstr)});
-      })().catch((e) => { console.error(e); process.exit(1); });
-    `
-  } else {
-    const logicEntry = path.join(process.env.APP_ROOT!, 'app-logic-dist', 'notion-client.js')
-    if (!fs.existsSync(logicEntry)) {
-      webContents.send('sync:log', '[Build] Building app logic...')
-      await new Promise<void>((resolve, reject) => {
-        const child = spawn(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', ['run', 'build:logic'], { cwd: process.env.APP_ROOT, env: process.env })
-        child.stdout.on('data', (d) => webContents.send('sync:log', String(d)))
-        child.stderr.on('data', (d) => webContents.send('sync:log', 'ERR: ' + String(d)))
-        child.on('close', (code) => code === 0 ? resolve() : reject(new Error('Logic build failed')))
-      })
-    }
-    runner = `
-      (async () => {
-        process.env.DEV_MODE = process.env.DEV_MODE ?? 'true';
-        const { addNewChatsToNotion } = await import(${JSON.stringify('file://' + logicEntry)});
-        await addNewChatsToNotion(${JSON.stringify(chatSubstr)});
-      })().catch((e) => { console.error(e); process.exit(1); });
-    `
+  if (!fs.existsSync(syncScript)) {
+    webContents.send('sync:log', `ERR: Sync script not found at ${syncScript}`)
+    return false
   }
 
   const nodeBin = process.platform === 'win32' ? 'node.exe' : 'node'
-  let args: string[]
-  if (dev) {
-    const tsNodeEsm = require.resolve('ts-node/esm.mjs')
-    const registerCode = `import { register } from "node:module"; import { pathToFileURL } from "node:url"; register(${JSON.stringify(tsNodeEsm)}, pathToFileURL(${JSON.stringify(process.env.APP_ROOT + '/')}));`
-    const dataUrl = 'data:text/javascript,' + encodeURIComponent(registerCode)
-    args = ['--no-warnings', '--no-deprecation', '--import', dataUrl, '-e', runner]
-  } else {
-    args = ['-e', runner]
-  }
-  const child = spawn(nodeBin, args, {
+  const child = spawn(nodeBin, [syncScript, chatSubstr], {
     env: {
       ...process.env,
+      NODE_OPTIONS: '', // Clear any inherited loaders
       NOTION_TOKEN: notion.token,
       NOTION_DATABASE_ID: notion.databaseId,
       ...(telegram ? { TELEGRAM_API_ID: telegram.apiId, TELEGRAM_API_HASH: telegram.apiHash, TELEGRAM_SESSION_STRING: telegram.sessionString } : {}),
-      TS_NODE_TRANSPILE_ONLY: '1'
+      DEV_MODE: process.env.DEV_MODE ?? 'true'
     },
     cwd: process.env.APP_ROOT,
   })

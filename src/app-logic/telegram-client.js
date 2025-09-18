@@ -3,18 +3,17 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { readTelegramCredentials } from './credentials';
 const DEV_MODE = process.env.DEV_MODE !== 'false';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function getApiCredentials() {
-    const provided = readTelegramCredentials();
-    if (!provided)
+    const apiId = process.env.TELEGRAM_API_ID;
+    const apiHash = process.env.TELEGRAM_API_HASH;
+    if (!apiId || !apiHash)
         throw new Error('Telegram credentials not provided');
-    return { apiId: parseInt(provided.apiId), apiHash: provided.apiHash };
+    return { apiId: parseInt(apiId), apiHash };
 }
 function getSessionString() {
-    const provided = readTelegramCredentials();
-    return provided?.sessionString || null;
+    return process.env.TELEGRAM_SESSION_STRING || null;
 }
 async function startWithAuthentication() {
     await client.start({

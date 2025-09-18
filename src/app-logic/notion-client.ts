@@ -1,18 +1,17 @@
 import { Client } from '@notionhq/client'
-import { filterChatsByPattern, disconnect } from './telegram-client'
+// Removed direct import to avoid ESM issues - will use spawn for telegram operations
 import * as fs from 'fs'
 import * as path from 'path'
 import { fileURLToPath } from 'url'
-import { readNotionCredentials } from './credentials'
-
 const DEV_MODE = process.env.DEV_MODE !== 'false'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 function getNotionCredentials() {
     if (DEV_MODE) return { token: 'dev-token', databaseId: 'dev-db' }
-    const provided = readNotionCredentials()
-    if (!provided) throw new Error('Notion credentials not provided')
-    return provided
+    const token = process.env.NOTION_TOKEN
+    const databaseId = process.env.NOTION_DATABASE_ID
+    if (!token || !databaseId) throw new Error('Notion credentials not provided')
+    return { token, databaseId }
 }
 
 let notionClient: Client | null = null
@@ -66,6 +65,57 @@ export async function getAllPages(): Promise<string[]> {
         console.error('[Notion] Error fetching page names:', error)
         throw error
     }
+}
+
+async function filterChatsByPattern(pattern: string): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+        const { spawn } = require('child_process');
+        const nodeBin = process.platform === 'win32' ? 'node.exe' : 'node';
+        const filterScript = path.resolve(__dirname, '..', '..', 'scripts', 'filter-chats.cjs');
+
+        console.log(`[Telegram] Filtering chats using script: ${filterScript}`);
+
+        const child = spawn(nodeBin, [filterScript, pattern], {
+            env: {
+                ...process.env,
+                TELEGRAM_API_ID: process.env.TELEGRAM_API_ID,
+                TELEGRAM_API_HASH: process.env.TELEGRAM_API_HASH,
+                TELEGRAM_SESSION_STRING: process.env.TELEGRAM_SESSION_STRING,
+                DEV_MODE: process.env.DEV_MODE
+            },
+            stdio: ['ignore', 'pipe', 'pipe']
+        });
+
+        let output = '';
+        let errorOutput = '';
+
+        child.stdout.on('data', (data: any) => {
+            output += data.toString();
+        });
+
+        child.stderr.on('data', (data: any) => {
+            const text = data.toString();
+            errorOutput += text;
+            console.log(text.trim()); // Log stderr to console for debugging
+        });
+
+        child.on('close', (code: any) => {
+            if (code === 0) {
+                try {
+                    const result = JSON.parse(output.trim());
+                    resolve(result);
+                } catch (e: any) {
+                    reject(new Error(`Failed to parse filter result: ${e.message}`));
+                }
+            } else {
+                reject(new Error(`Filter script failed with code ${code}: ${errorOutput}`));
+            }
+        });
+
+        child.on('error', (error: any) => {
+            reject(new Error(`Failed to run filter script: ${error.message}`));
+        });
+    });
 }
 
 export async function findNewChats(chat_substr: string): Promise<any[]> {
@@ -135,15 +185,14 @@ export async function addNewChatsToNotion(chat_substr: string): Promise<void> {
     try {
         console.log('[Sync] Starting end-to-end sync...')
         const newChats = await findNewChats(chat_substr)
-        if (newChats.length === 0) return
+        if (newChats.length === 0) {
+            console.log('[Sync] No new chats to add')
+            return
+        }
         await addChatsToNotion(newChats)
         console.log('[Sync] Add step finished')
     } catch (error) {
         console.error('[Sync] Error in addNewChatsToNotion:', error)
         throw error
-    } finally {
-        console.log('[Sync] Disconnecting from Telegram...')
-        await disconnect()
-        console.log('[Sync] Disconnect complete')
     }
 }

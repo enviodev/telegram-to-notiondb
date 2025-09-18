@@ -1,53 +1,17 @@
-import keytar from 'keytar';
-import { app } from 'electron';
-import fs from 'node:fs';
-import path from 'node:path';
+import Store from 'electron-store';
 const SERVICE = 'com.envio.hermescrm';
+// Create encrypted store for sensitive data
+const secureStore = new Store({
+    name: 'secure-credentials',
+    encryptionKey: 'hermes-crm-secure-key-2024', // In production, use a proper key derivation
+    cwd: 'secure'
+});
 function k(name) { return `${SERVICE}:${name}`; }
-function secretsPath() {
-    const dir = app.getPath('userData');
-    return path.join(dir, 'secrets.json');
-}
-function readFileStore() {
-    try {
-        const p = secretsPath();
-        if (!fs.existsSync(p))
-            return {};
-        const raw = fs.readFileSync(p, 'utf8');
-        return JSON.parse(raw) || {};
-    }
-    catch {
-        return {};
-    }
-}
-function writeFileStore(data) {
-    try {
-        const p = secretsPath();
-        fs.mkdirSync(path.dirname(p), { recursive: true });
-        fs.writeFileSync(p, JSON.stringify(data, null, 2), { mode: 0o600 });
-    }
-    catch { }
-}
 async function setSecret(key, value) {
-    try {
-        await keytar.setPassword(SERVICE, key, value);
-        return;
-    }
-    catch {
-        const store = readFileStore();
-        store[key] = value;
-        writeFileStore(store);
-    }
+    secureStore.set(key, value);
 }
 async function getSecret(key) {
-    try {
-        const v = await keytar.getPassword(SERVICE, key);
-        if (v)
-            return v;
-    }
-    catch { }
-    const store = readFileStore();
-    return store[key] ?? null;
+    return secureStore.get(key, null);
 }
 export async function saveNotion(creds) {
     await setSecret(k('NOTION_TOKEN'), creds.token);
